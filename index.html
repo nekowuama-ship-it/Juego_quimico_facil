@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Turbo Químico V4 - Vista Aérea Plana</title>
+    <style>
+        /* CSS para el estilo del juego (INICIO) */
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #0d1117;
+            color: #c9d1d9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            text-align: center;
+        }
+
+        .game-container {
+            background-color: #161b22;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+            width: 90%;
+            max-width: 650px;
+        }
+
+        h1 {
+            color: #58a6ff;
+            margin-bottom: 20px;
+        }
+
+        button {
+            background-color: #238636;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin: 5px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        button:hover {
+            background-color: #2ea043;
+        }
+
+        .track-button {
+            background-color: #304f7f;
+        }
+
+        .track-button:hover {
+            background-color: #4b6a9e;
+        }
+
+        .question-box {
+            background-color: #21262d;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            text-align: left;
+        }
+
+        .feedback {
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        .result {
+            margin-top: 25px;
+            padding: 10px;
+            border: 2px solid #58a6ff;
+            border-radius: 5px;
+            font-size: 1.1em;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        /* --- Estilos de Simulación Visual Plana --- */
+
+        /* Simulación de Pista (Vista Aérea Plana) */
+        #track-visualization {
+            background-color: #4a4a4a; /* Color de la carretera */
+            border: 5px solid #2ea043; /* Borde verde para simular entorno */
+            height: 100px; /* Un poco más alta */
+            width: 100%;
+            margin: 20px 0;
+            position: relative;
+            overflow: hidden;
+            border-radius: 10px;
+            /* Línea central discontinua */
+            background-image: linear-gradient(to right, #ffffff 50%, transparent 50%);
+            background-size: 30px 2px;
+            background-position: 0 50%;
+            background-repeat: repeat-x;
+        }
+        
+        /* Auto del Jugador (Cuadrado amarillo/dorado) */
+        .car-player {
+            position: absolute;
+            width: 25px;
+            height: 25px;
+            background-color: #ffc107; /* Amarillo/Dorado (Mejora) */
+            left: 0;
+            top: 15px; /* Pista superior */
+            transition: transform linear;
+            border-radius: 5px;
+            border: 1px solid #000;
+        }
+        
+        /* Auto del Rival (Cuadrado rojo) */
+        .car-rival {
+            position: absolute;
+            width: 25px;
+            height: 25px;
+            background-color: #dc3545; /* Rojo (Rival) */
+            left: 0;
+            top: 60px; /* Pista inferior */
+            transition: transform linear;
+            border-radius: 5px;
+            border: 1px solid #000;
+        }
+
+        /* Indicador de Velocidad (Gauge) */
+        .gauge-container {
+            width: 100%;
+            height: 20px;
+            background-color: #21262d;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .speed-gauge {
+            height: 100%;
+            background: linear-gradient(90deg, #2ea043, #58a6ff);
+            transition: width 1s ease-in-out;
+            text-align: right;
+            line-height: 20px;
+            color: white;
+            padding-right: 5px;
+        }
+        /* CSS para el estilo del juego (FIN) */
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>🧪 Turbo Químico V4: Vista Plana 🏎️</h1>
+
+        <div id="menu-section">
+            <h2>Selecciona una Pista para Correr:</h2>
+            <div id="gauge-display" style="margin-bottom: 20px;">
+                <p>Tu **Velocidad Base** es 100. ¡Responde correctamente para mejorarla!</p>
+                <div class="gauge-container"><div id="base-speed-gauge" class="speed-gauge" style="width: 50%;"></div></div>
+            </div>
+            <p>Elige tu circuito y demuestra tu dominio químico:</p>
+            <button class="track-button" onclick="seleccionarPista('atomico')">Circuito Atómico</button>
+            <button class="track-button" onclick="seleccionarPista('molecula')">Desafío Molecular</button>
+            <button class="track-button" onclick="seleccionarPista('reaccion')">Reacción Rápida</button>
+            <button class="track-button" onclick="seleccionarPista('ph')">Valle del pH</button>
+        </div>
+
+        <div id="question-section" class="hidden">
+            <h2>Mejora Química - Pregunta Clave</h2>
+            <div class="question-box">
+                <p id="current-question"></p>
+                <div id="answer-options">
+                    </div>
+            </div>
+            <p id="feedback" class="feedback"></p>
+        </div>
+
+        <div id="race-section" class="hidden">
+            <h2>🏁 Simulación de Carrera 🏁</h2>
+            
+            <div id="gauge-display-race" style="margin-bottom: 20px;">
+                <p id="car-stats-text">Estadísticas:</p>
+                <div class="gauge-container"><div id="current-speed-gauge" class="speed-gauge" style="width: 50%;"></div></div>
+            </div>
+
+            <h3>Pista: <span id="pista-nombre"></span></h3>
+            <div id="track-visualization">
+                <div class="car-player" id="player-car"></div>
+                <div class="car-rival" id="rival-car"></div>
+            </div>
+
+            <p id="race-status" style="margin: 15px 0;">¡Prepárate!</p>
+            <button id="start-race-btn" onclick="simularCarrera()">Iniciar Carrera</button>
+            <div id="race-result" class="result hidden"></div>
+            <button style="margin-top: 20px;" onclick="resetGame()">Volver al Menú</button>
+        </div>
+    </div>
+
+    <script>
+        // ----------------------------------------------------
+        // JAVASCRIPT: Lógica del Juego "Turbo Químico V4"
+        // ----------------------------------------------------
+
+        const PISTAS = {
+            'atomico': {
+                nombre: 'Circuito Atómico',
+                pregunta: { texto: '¿Cuál es el símbolo químico del elemento Oxígeno?', opciones: ['O2', 'O', 'Ox', 'Au'], correcta: 'O' }
+            },
+            'molecula': {
+                nombre: 'Desafío Molecular',
+                pregunta: { texto: '¿Cuál es la fórmula química del agua?', opciones: ['H2O2', 'HO', 'H2O', 'HOH'], correcta: 'H2O' }
+            },
+            'reaccion': {
+                nombre: 'Reacción Rápida',
+                pregunta: { texto: 'En una reacción, las sustancias iniciales se llaman:', opciones: ['Productos', 'Catalizadores', 'Reactivos', 'Iones'], correcta: 'Reactivos' }
+            },
+            'ph': {
+                nombre: 'Valle del pH',
+                pregunta: { texto: '¿Cuál es el nivel de pH del agua pura (neutro)?', opciones: ['1', '7', '14', '0'], correcta: '7' }
+            }
+        };
+
+        let vehiculo = {
+            velocidadBase: 100,
+            aceleracionBase: 10,
+            velocidadActual: 100,
+            aceleracionActual: 10,
+            mejoraAplicada: false
+        };
+
+        let pistaSeleccionada = null;
+
+        // --- Funciones de Control de UI ---
+
+        function mostrarSeccion(id) {
+            document.getElementById('menu-section').classList.add('hidden');
+            document.getElementById('question-section').classList.add('hidden');
+            document.getElementById('race-section').classList.add('hidden');
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function resetGame() {
+            vehiculo.velocidadActual = vehiculo.velocidadBase;
+            vehiculo.aceleracionActual = vehiculo.aceleracionBase;
+            vehiculo.mejoraAplicada = false;
+            pistaSeleccionada = null;
+
+            document.getElementById('race-result').classList.add('hidden');
+            document.getElementById('feedback').textContent = '';
+            document.getElementById('race-status').textContent = 'Preparando motores...';
+
+            // Resetear posición de los autos a 0
+            document.getElementById('player-car').style.transform = `translateX(0px)`;
+            document.getElementById('rival-car').style.transform = `translateX(0px)`;
+            
+            // Ocultar botón de inicio de carrera (para evitar spam)
+            document.getElementById('start-race-btn').disabled = false;
+
+            mostrarSeccion('menu-section');
+        }
+
+        // --- Lógica del Juego ---
+
+        function seleccionarPista(id) {
+            pistaSeleccionada = PISTAS[id];
+            cargarPregunta();
+            mostrarSeccion('question-section');
+        }
+
+        function cargarPregunta() {
+            const pregunta = pistaSeleccionada.pregunta;
+            document.getElementById('current-question').textContent = `Pista ${pistaSeleccionada.nombre}: ${pregunta.texto}`;
+            const opcionesDiv = document.getElementById('answer-options');
+            opcionesDiv.innerHTML = '';
+
+            pregunta.opciones.forEach(opcion => {
+                const button = document.createElement('button');
+                button.textContent = opcion;
+                button.onclick = () => verificarRespuesta(opcion);
+                opcionesDiv.appendChild(button);
+            });
+        }
+
+        function verificarRespuesta(respuesta) {
+            const correcta = pistaSeleccionada.pregunta.correcta;
+            const feedbackElement = document.getElementById('feedback');
+            const opcionesDiv = document.getElementById('answer-options');
+
+            Array.from(opcionesDiv.children).forEach(button => button.disabled = true);
+
+            if (respuesta === correcta) {
+                // Aplicar Mejora: +25% Velocidad, +15% Aceleración
+                vehiculo.velocidadActual = vehiculo.velocidadBase * 1.25; 
+                vehiculo.aceleracionActual = vehiculo.aceleracionBase * 1.15;
+                vehiculo.mejoraAplicada = true;
+                feedbackElement.style.color = '#2ea043';
+                feedbackElement.textContent = `✅ ¡Respuesta Correcta! Has ganado 25% Velocidad y 15% Aceleración.`;
+            } else {
+                // Sin Mejora
+                vehiculo.velocidadActual = vehiculo.velocidadBase;
+                vehiculo.aceleracionActual = vehiculo.aceleracionBase;
+                vehiculo.mejoraAplicada = false;
+                feedbackElement.style.color = '#f85149';
+                feedbackElement.textContent = `❌ Respuesta Incorrecta. La respuesta correcta era: ${correcta}. Correrás con el vehículo base.`;
+            }
+
+            setTimeout(() => mostrarPreparacionCarrera(), 3000);
+        }
+
+        function mostrarPreparacionCarrera() {
+            mostrarSeccion('race-section');
+            document.getElementById('pista-nombre').textContent = pistaSeleccionada.nombre;
+            
+            // Actualizar el indicador de velocidad
+            const maxSpeed = 150; // Para el gauge visual
+            const currentSpeedPercentage = (vehiculo.velocidadActual / maxSpeed) * 100;
+            
+            document.getElementById('current-speed-gauge').style.width = `${Math.min(currentSpeedPercentage, 100)}%`;
+            document.getElementById('car-stats-text').innerHTML = `Estadísticas: Velocidad **${vehiculo.velocidadActual.toFixed(2)}** (Mejora: ${vehiculo.mejoraAplicada ? 'SI' : 'NO'})`;
+        }
+
+        function simularCarrera() {
+            document.getElementById('start-race-btn').disabled = true;
+            document.getElementById('race-result').classList.add('hidden');
+            document.getElementById('race-status').textContent = '¡Corriendo en la Pista!';
+            
+            const totalDistance = 600; // Distancia virtual en píxeles
+            const rivalSpeedFactor = 100 / 10; // Base: 100 vel / 10 accel = 10
+            
+            // Factor de velocidad del jugador (cuanto mayor, más rápido)
+            const playerSpeedFactor = vehiculo.velocidadActual / vehiculo.aceleracionActual; 
+
+            // Tiempo de simulación (milisegundos)
+            const playerTime = 40000 / playerSpeedFactor; 
+            const rivalTime = 40000 / rivalSpeedFactor; 
+            
+            // Animación de los "autos"
+            const playerCar = document.getElementById('player-car');
+            const rivalCar = document.getElementById('rival-car');
+            const visualizationWidth = document.getElementById('track-visualization').clientWidth;
+            
+            // Ajustar la transición CSS para la duración calculada
+            playerCar.style.transitionDuration = `${playerTime / 1000}s`;
+            rivalCar.style.transitionDuration = `${rivalTime / 1000}s`;
+
+            // Mover ambos autos al final de la pista (menos el ancho del auto)
+            const finalPosition = visualizationWidth - 30; // 30px es el margen
+            
+            setTimeout(() => {
+                playerCar.style.transform = `translateX(${finalPosition}px)`;
+                rivalCar.style.transform = `translateX(${finalPosition}px)`;
+            }, 100); // Pequeño retraso para iniciar la animación
+
+            // Determinar el ganador y mostrar el resultado
+            const finalWaitTime = Math.max(playerTime, rivalTime) + 1000;
+
+            setTimeout(() => {
+                const resultDiv = document.getElementById('race-result');
+                resultDiv.classList.remove('hidden');
+                
+                let mensaje;
+                let tiempoFinal = (playerTime / 1000).toFixed(2);
+                let tiempoRival = (rivalTime / 1000).toFixed(2);
+
+                if (playerTime < rivalTime) {
+                    mensaje = `🏆 ¡VICTORIA! 🏆 Tu tiempo (${tiempoFinal}s) fue menor que el del Rival (${tiempoRival}s). ¡Química al rescate!`;
+                    resultDiv.style.borderColor = '#2ea043';
+                } else {
+                    mensaje = `😔 DERROTA. El Rival te superó (${tiempoRival}s) por poco (${tiempoFinal}s). ¡Estudia más para la revancha!`;
+                    resultDiv.style.borderColor = '#f85149';
+                }
+                document.getElementById('race-status').textContent = `¡Carrera Terminada!`;
+                resultDiv.textContent = mensaje;
+                document.getElementById('start-race-btn').disabled = false;
+
+            }, finalWaitTime);
+        }
+
+        // Inicializar el juego al cargar la página
+        window.onload = resetGame;
+    </script>
+</body>
+</html>
